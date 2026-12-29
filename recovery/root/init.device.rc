@@ -1,0 +1,20 @@
+# Rear torch. Stock loads these from vendor_dlkm, which recovery does not use.
+# They are loaded here and not through modules.load.recovery because a module
+# failure in first-stage init is fatal; here it only leaves the torch disabled.
+# Keep the order: dependencies first, then the LED drivers in stock order.
+# The board carries either an SGM37864 or an OCP81375. Each driver checks the
+# chip ID and only the matching one registers with the flashlight core.
+on boot
+    insmod /lib/modules/mtk_dynamic_loading_throttling.ko
+    insmod /lib/modules/mtk_mdpm.ko
+    insmod /lib/modules/mtk_pbm.ko
+    insmod /lib/modules/flashlight.ko
+    insmod /lib/modules/sgm37864_v4l2.ko
+    insmod /lib/modules/ocp81375_v4l2.ko
+
+    # OrangeFox expects an LED-class directory (OF_FL_PATH1), but the MTK core
+    # exposes torch_level: 0 = off, 1 = 115 mA torch. Higher values select
+    # other modes, including the 600 mA flash, so keep max_brightness at 1.
+    mkdir /dev/fox_torch 0755 root root
+    symlink /sys/class/torch/torch/torch_level /dev/fox_torch/brightness
+    write /dev/fox_torch/max_brightness 1
