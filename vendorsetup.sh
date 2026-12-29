@@ -114,6 +114,14 @@ setup_X6871() {
 	apply_X6871_patch "$root/build/make" \
 		"$root/device/transsion/mt6895-common/patches/0001-Add-zstd-ramdisk-compression.patch" || return 1
 
+	# lptools only looks for the HIDL boot HAL, but this device uses AIDL
+	if [ -f "$root/external/lptools/lptools.cc" ]; then
+		apply_X6871_patch "$root/external/lptools" \
+			"$root/device/infinix/Infinix-X6871/patches/0011-lptools-Use-BootControlClient-for-AIDL-boot-HAL.patch" || return 1
+	else
+		echo "Skipping 0011-lptools-Use-BootControlClient-for-AIDL-boot-HAL.patch (no external/lptools)"
+	fi
+
 	# OrangeFox build configuration (only when building OrangeFox)
 	if [ -f "$root/bootable/recovery/orangefox.mk" ]; then
 		export FOX_VIRTUAL_AB_DEVICE=1

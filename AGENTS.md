@@ -123,6 +123,7 @@ the script does not switch or update an existing checkout.
 | `patches/0002-Respect-disabled-repacking.patch` | Common | `bootable/recovery` |
 | `patches/0003-Fallback-to-unfiltered-DRM-plane-selection.patch` | Common | `bootable/recovery` |
 | `patches/0001-Change-haptics-activation-file-path.patch` | X6871 | `bootable/recovery` |
+| `patches/0011-lptools-Use-BootControlClient-for-AIDL-boot-HAL.patch` | X6871 | `external/lptools` |
 
 A patch error is not automatically harmless. Check forward application
 with `git apply --check` and reverse application with

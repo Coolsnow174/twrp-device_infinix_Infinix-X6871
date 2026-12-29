@@ -13,10 +13,9 @@ to /sdcard on unmount or detach) so USB-Storage appears in path menus
 only when USB-OTG is mounted.
 ---
 diff --git a/partition.cpp b/partition.cpp
-index 1defd42..8a70925 100644
 --- a/partition.cpp
 +++ b/partition.cpp
-@@ -1796,6 +1796,9 @@ exit:
+@@ -1804,6 +1804,9 @@
  		if (!Bind_Mount(false))
  			return false;
  	}
@@ -26,8 +25,8 @@ index 1defd42..8a70925 100644
  	return true;
  }
  
-@@ -1837,6 +1840,9 @@ bool TWPartition::UnMount(bool Display_Error, int flags) {
- 				LOGINFO("Unable to unmount '%s'\n", Mount_Point.c_str());
+@@ -1846,6 +1849,9 @@
+ 				LOGINFO("Unable to unmount '%s': %s\n", Mount_Point.c_str(), reason);
  			return false;
  		} else {
 +			if (Mount_Point == "/usbotg" || Mount_Point == "/usb-otg" ||
@@ -37,10 +36,9 @@ index 1defd42..8a70925 100644
  		}
  	} else {
 diff --git a/partitionmanager.cpp b/partitionmanager.cpp
-index 4cd5410..49b9674 100755
 --- a/partitionmanager.cpp
 +++ b/partitionmanager.cpp
-@@ -3770,11 +3770,13 @@ void TWPartitionManager::Remove_Uevent_Devices(const string& Mount_Point) {
+@@ -3770,11 +3770,13 @@
  		if ((*iter)->Is_SubPartition && (*iter)->SubPartition_Of == Mount_Point) {
  			TWPartition *part = *iter;
  			LOGINFO("%s was removed by uevent data\n", (*iter)->Mount_Point.c_str());
@@ -55,7 +53,7 @@ index 4cd5410..49b9674 100755
  			iter++;
  		}
  	}
-@@ -5001,6 +5003,72 @@ unmount:
+@@ -5001,6 +5003,72 @@
  	TWFunc::Toggle_MTP(mtp_was_enabled);
  }
  
@@ -129,10 +127,9 @@ index 4cd5410..49b9674 100755
  	std::pair<string, string> res;
  	string command = "/system/bin/sha256sum -b " + twrpPart->Primary_Block_Device;
 diff --git a/partitions.hpp b/partitions.hpp
-index 8000f84..bc10e99 100644
 --- a/partitions.hpp
 +++ b/partitions.hpp
-@@ -446,6 +446,7 @@ public:
+@@ -446,6 +446,7 @@
  	bool Check_Pending_Merges();                                              // Check and run pending merges on data for VAB devices
  	bool Disable_AVB2(bool Display_Info);                                     // Disable AVB2.0 in vbmeta/vbmeta_system
  	void Check_UsbOtg_Status();						  // Checks if usb_otg is connected

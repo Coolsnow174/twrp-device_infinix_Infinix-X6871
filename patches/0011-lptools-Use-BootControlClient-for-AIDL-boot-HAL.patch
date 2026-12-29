@@ -1,0 +1,59 @@
+lptools: use BootControlClient for the boot HAL
+
+clear-cow only looked for the HIDL boot@1.1 HAL, so it refused to run on
+Virtual A/B devices with an AIDL boot HAL. BootControlClient supports both.
+An unknown merge status is still rejected.
+
+diff --git a/Android.bp b/Android.bp
+index 4a7560b..0ea0e81 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -13,8 +13,9 @@ cc_binary {
+         "libfs_mgr",
+         "libutils",
+         "libcutils",
+-		"android.hardware.boot@1.1",
+-		"libhidlbase",
++        "android.hardware.boot-V1-ndk",
++        "libbinder_ndk",
++        "libboot_control_client",
+     ],
+     static_libs: [
+         "libdm",
+diff --git a/lptools.cc b/lptools.cc
+index 160cd44..9637314 100644
+--- a/lptools.cc
++++ b/lptools.cc
+@@ -42,8 +42,7 @@
+ #include <libdm/dm.h>
+ 
+ #ifndef LPTOOLS_STATIC
+-#include <android/hardware/boot/1.1/IBootControl.h>
+-#include <android/hardware/boot/1.1/types.h>
++#include <BootControlClient.h>
+ #endif
+ 
+ using namespace android;
+@@ -371,14 +370,16 @@ int main(int argc, char **argv) {
+     } else if(strcmp(argv[1], "clear-cow") == 0) {
+ #ifndef LPTOOLS_STATIC
+         // Ensure this is a V AB device, and that no merging is taking place (merging? in gsi? uh)
+-        auto svc1_1 = ::android::hardware::boot::V1_1::IBootControl::tryGetService();
+-        if(svc1_1 == nullptr) {
+-            std::cerr << "Couldn't get a bootcontrol HAL. You can clear cow only on V AB devices" << std::endl;
++        // BootControlClient supports the AIDL HAL and falls back to HIDL
++        using ::android::hal::BootControlClient;
++        auto bootControl = BootControlClient::WaitForService();
++        if(bootControl == nullptr) {
++            std::cerr << "Couldn't get a bootcontrol HAL (AIDL or HIDL). Clearing COW isn't safe" << std::endl;
+             return 1;
+         }
+-        auto mergeStatus = svc1_1->getSnapshotMergeStatus();
+-        if(mergeStatus != ::android::hardware::boot::V1_1::MergeStatus::NONE) {
+-            std::cerr << "Merge status is NOT none, meaning a merge is pending. Clearing COW isn't safe" << std::endl;
++        auto mergeStatus = bootControl->getSnapshotMergeStatus();
++        if(mergeStatus != BootControlClient::MergeStatus::NONE) {
++            std::cerr << "Merge status is NOT none (a merge is pending or the status is unknown). Clearing COW isn't safe" << std::endl;
+             return 1;
+         }
+ #endif

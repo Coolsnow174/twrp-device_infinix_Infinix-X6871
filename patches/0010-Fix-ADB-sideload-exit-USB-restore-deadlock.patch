@@ -3,12 +3,8 @@ From: Rama Bondan Prakoso <ramanarubp@gmail.com>
 Date: Sat, 28 Nov 2026 03:00:00 +0000
 Subject: [PATCH] bootable/recovery: fix ADB sideload exit USB restore deadlock
 
-Current recovery already handles the USB restore deadlock by bounding
-the restore wait and saving sys.usb.config, so this patch keeps only the
-remaining fixes:
-- clean up the forked minadbd child and clear the cached PID when setting
-  sys.usb.config=sideload fails,
-- clear the cached child PID after waitpid() reaps minadbd,
+Current recovery already bounds the USB restore wait, saves
+sys.usb.config and reaps the minadbd child, so only the MTP fix remains:
 - save mtppid before zeroing in Disable_MTP() so waitpid() reaps the MTP
   daemon instead of calling waitpid(0, ...).
 ---
@@ -31,25 +27,3 @@ index b6d2a86..1111111 100755
  		close(mtp_write_fd);
  		mtp_write_fd = -1;
  	}
-diff --git a/twrpinstall/adb_install.cpp b/twrpinstall/adb_install.cpp
-index 0000000..1111111 100644
---- a/twrpinstall/adb_install.cpp
-+++ b/twrpinstall/adb_install.cpp
-@@ -320,6 +320,9 @@ static void CreateMinadbdServiceAndExecuteCommands(
-   // the usb state to be updated, which depends on sys.usb.ffs.ready=1 set in the adb daemon.
-   if (!SetUsbConfig("sideload")) {
-     LOG(ERROR) << "Failed to set usb config to sideload";
-+    kill(child, SIGKILL);
-+    waitpid(child, nullptr, 0);
-+    child = 0;
-     return;
-   }
- 
-@@ -331,6 +334,7 @@ static void CreateMinadbdServiceAndExecuteCommands(
- 
-   int status;
-   waitpid(child, &status, 0);
-+  child = 0;
-   if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-     if (WEXITSTATUS(status) == MinadbdErrorCode::kMinadbdAdbVersionError) {
-       LOG(ERROR) << "\nYou need adb 1.0.32 or newer to sideload\nto this device.\n";
