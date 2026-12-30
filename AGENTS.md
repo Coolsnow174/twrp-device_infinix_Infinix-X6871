@@ -291,24 +291,16 @@ signature is not found, disassemble `mtk_get_boot_mode` with
 `llvm-objdump` and re-derive the returns rather than patching a raw
 offset.
 
-### Torch / flashlight
+### Kernel 6.18 modules
 
-The rear LED driver is an SGM37864 (`0x64`) or OCP81375 (`0x63`) on i2c6,
-behind the MTK `flashlight` core. `recovery/root/init.device.rc` loads the
-six stock `vendor_dlkm` modules (`mtk_dynamic_loading_throttling`,
-`mtk_mdpm`, `mtk_pbm`, `flashlight`, `sgm37864_v4l2`, `ocp81375_v4l2`) on
-boot. Do not add them to `modules.load.recovery`: a load failure there is
-fatal to first-stage init.
+This branch targets the custom 6.18 kernel. `recovery/root/lib/modules/` is
+a full copy of `modules/ramdisk/` from `X6871-kernel` (6.18.67). It must
+match the kernel in `boot`; replace the whole directory, never single files.
+The source modules carry debug info that does not fit `vendor_boot`. Run
+`llvm-strip --strip-debug` on the copies before building.
 
-The core has no LED-class node. The rc maps `torch_level` to
-`/dev/fox_torch/{brightness,max_brightness}`, which `OF_FL_PATH1` points to,
-so `bootable/recovery` needs no patch. Keep `max_brightness` at `1`; other
-levels select different modes, including the high-current flash.
-
-These modules must come from the **same firmware** as the rest of
-`recovery/root/lib/modules/`. Symbol CRCs differ between the 6.12.38
-(`android16-5`) and 6.12.58 (`android16-6`) stock kernels, so mixing sets
-makes the kernel reject them. Replace all modules together.
+The haptic and adaptive-ts patch scripts above apply to stock 6.12 modules
+only. Their signatures do not match the 6.18 builds, so do not run them.
 
 ## Rejected approaches
 
