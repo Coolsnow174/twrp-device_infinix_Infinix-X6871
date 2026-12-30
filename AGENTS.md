@@ -294,13 +294,34 @@ offset.
 ### Kernel 6.18 modules
 
 This branch targets the custom 6.18 kernel. `recovery/root/lib/modules/` is
-a full copy of `modules/ramdisk/` from `X6871-kernel` (6.18.67). It must
+a full copy of `modules/ramdisk/` from `X6871-kernel` (6.18.67), plus the
+torch modules described below. It must
 match the kernel in `boot`; replace the whole directory, never single files.
 The source modules carry debug info that does not fit `vendor_boot`. Run
 `llvm-strip --strip-debug` on the copies before building.
 
 The haptic and adaptive-ts patch scripts above apply to stock 6.12 modules
 only. Their signatures do not match the 6.18 builds, so do not run them.
+
+### Torch / flashlight
+
+The rear LED driver is an SGM37864 (`0x64`) or OCP81375 (`0x63`) on i2c6,
+behind the MTK `flashlight` core. `recovery/root/init.device.rc` loads six
+modules from `modules/vendor_dlkm/` of the same `X6871-kernel`. Do not add
+them to `modules.load.recovery`: a load failure there is fatal to
+first-stage init. Strip them like the ramdisk modules.
+
+On 6.18 `flashlight.ko` also calls `mtk_peak_power_budget`, which pulls in
+the modem, GPU and battery drivers. Remove that call after every module
+update instead of loading them:
+
+```bash
+python3 tools/patch_flashlight_ko.py recovery/root/lib/modules/flashlight.ko
+```
+
+The rc maps `torch_level` to `/dev/fox_torch/{brightness,max_brightness}`,
+which `OF_FL_PATH1` points to. Keep `max_brightness` at `1`; other levels
+select different modes, including the high-current flash.
 
 ## Rejected approaches
 

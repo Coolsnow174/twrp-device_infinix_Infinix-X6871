@@ -39,7 +39,9 @@ OF_STATUS_INDENT_LEFT := 48
 OF_STATUS_INDENT_RIGHT := 48
 OF_CLOCK_POS := 1
 OF_USE_GREEN_LED := 0
-OF_FLASHLIGHT_ENABLE := 0
+OF_FLASHLIGHT_ENABLE := 1
+# Created by recovery/root/init.device.rc
+OF_FL_PATH1 := /dev/fox_torch
 OF_QUICK_BACKUP_LIST := /boot;/vendor_boot;/dtbo;/data;
 FOX_BUILD_DEVICE := Infinix-X6871
 FOX_VIRTUAL_AB_DEVICE := 1
